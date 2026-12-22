@@ -1906,10 +1906,14 @@ The ``dpop`` option accepts these keys:
 
 DPoP has these requirements and limitations:
 
-* The ``htu`` claim of the proof is compared with the URL of the request. If
-  your application runs behind a reverse proxy, :doc:`configure the trusted
-  proxies and hosts </deployment/proxies>` so Symfony generates the same URL
-  that the client used.
+* You must configure the :ref:`trusted_hosts <configuration-framework-trusted-hosts>`
+  option. Symfony compares the ``htu`` claim of the proof with the URL of the
+  request, which depends on the ``Host`` header sent by the client. Without
+  trusted hosts, an attacker can take a proof created for another server and
+  replay it against your application by sending the host of that server.
+* If your application runs behind a reverse proxy, :doc:`configure the trusted
+  proxies </deployment/proxies>` so Symfony generates the same URL that the
+  client used.
 * The firewall must be ``stateless``. Otherwise, the session would
   authenticate the next requests without any proof.
 * The token handler must give access to the claims of the token. The
@@ -2051,6 +2055,8 @@ By default, the token handler will read the validation URL XML response with a
             ],
         ]);
 
+.. _security-access-token-scopes:
+
 Requiring OAuth 2.0 Scopes
 --------------------------
 
@@ -2089,9 +2095,9 @@ scopes between parentheses, separated by spaces::
     }
 
 The same attribute works in
-:ref:`access control rules <security-authorization-access-control>`. When a
-rule lists several attributes in its ``roles`` option, any of them grants
-access:
+:ref:`access control rules <security-authorization-access-control>`. To
+require any of several scopes, check them in an
+:ref:`allow_if expression <security-allow-if>`:
 
 .. configuration-block::
 
@@ -2103,7 +2109,7 @@ access:
             access_control:
                 # the token must have been granted either of these scopes
                 - path: ^/api/profile
-                  roles: ['OAUTH2_SCOPE(profile:read)', 'OAUTH2_SCOPE(admin)']
+                  allow_if: "is_granted('OAUTH2_SCOPE(profile:read)') or is_granted('OAUTH2_SCOPE(admin)')"
 
     .. code-block:: php
 
@@ -2117,10 +2123,7 @@ access:
                     // the token must have been granted either of these scopes
                     [
                         'path' => '^/api/profile',
-                        'roles' => [
-                            'OAUTH2_SCOPE(profile:read)',
-                            'OAUTH2_SCOPE(admin)',
-                        ],
+                        'allow_if' => "is_granted('OAUTH2_SCOPE(profile:read)') or is_granted('OAUTH2_SCOPE(admin)')",
                     ],
                 ],
             ],
