@@ -66,6 +66,38 @@ narrow down your node selection by chaining the method calls::
     Use the ``count()`` function to get the number of nodes stored in a Crawler:
     ``count($crawler)``
 
+Attribute selectors are case-sensitive by default. Add the ``i`` flag before the
+closing bracket to ignore the case of the attribute value (ASCII letters only)::
+
+    // matches links to "report.pdf", "report.PDF" and "report.Pdf"
+    $crawler->filter('a[href$=".pdf" i]');
+
+    // the flag works with all attribute operators (=, ^=, *=, etc.)
+    $crawler->filter('input[type="submit" i]');
+
+    // the "s" flag makes the default case-sensitive comparison explicit
+    $crawler->filter('a[href$=".pdf" s]');
+
+.. versionadded:: 8.3
+
+    The ``i`` and ``s`` flags of attribute selectors were introduced in Symfony 8.3.
+
+In HTML documents, you can also use CSS pseudo-classes to select links and form
+fields::
+
+    // <a> and <area> elements that have an "href" attribute
+    $links = $crawler->filter(':any-link');
+
+    // form fields with and without the "required" attribute; fields that don't
+    // support it (e.g. hidden inputs and submit buttons) are never selected
+    $requiredFields = $crawler->filter('form :required');
+    $optionalFields = $crawler->filter('form :optional');
+
+.. versionadded:: 8.3
+
+    Support for ``:any-link``, ``:required`` and ``:optional`` was introduced in
+    Symfony 8.3.
+
 Extracting Information
 ----------------------
 

@@ -3158,6 +3158,8 @@ You can also use a lower-level
 service. It does the same thing as ``Security``, but allows you to type-hint a
 more-specific interface.
 
+.. _security-allow-unsecured-access:
+
 Allowing Unsecured Access (i.e. Anonymous Users)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -3287,6 +3289,9 @@ like this:
 * ``IS_IMPERSONATOR``: When the current user is
   :doc:`impersonating </security/impersonating_user>` another user in this
   session, this attribute will match.
+
+See :doc:`/reference/security_attributes` for all the attributes that
+Symfony provides.
 
 .. _security-recent-authentication:
 
@@ -3659,6 +3664,10 @@ the firewall asks them to authenticate again instead of returning a 403 error::
         }
     }
 
+The firewall only reads this request on a vote that denies access, so it's
+ignored when the voter abstains (i.e. when ``voteOnAttribute()`` returns
+``null``).
+
 Always pass the denied attribute to this method. The checks made by the voter
 on other attributes (e.g. with ``isGranted()``) end up in the same access
 decision, so the firewall only asks for a new authentication when the attribute
@@ -3888,7 +3897,8 @@ Other Events
     Dispatched after authentication was fully successful only when the authenticator
     implements :class:`Symfony\\Component\\Security\\Http\\Authenticator\\InteractiveAuthenticatorInterface`,
     which indicates login requires explicit user action (e.g. a login form).
-    Listeners to this event can modify the response sent back to the user.
+    Listeners to this event can't modify the response sent back to the user.
+    Listen to ``LoginSuccessEvent`` to do that.
 
 :class:`Symfony\\Component\\Security\\Http\\Event\\LogoutEvent`
     Dispatched just before a user logs out of your application. See
@@ -3903,8 +3913,8 @@ Other Events
     password was changed. See :ref:`user_session_refresh`.
 
 :class:`Symfony\\Component\\Security\\Http\\Event\\SwitchUserEvent`
-    Dispatched after impersonation is completed. See
-    :doc:`/security/impersonating_user`.
+    Dispatched just before a user starts or stops impersonating another user.
+    See :doc:`/security/impersonating_user`.
 
 Frequently Asked Questions
 --------------------------

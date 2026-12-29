@@ -86,6 +86,9 @@ Service
 `FakeSms`_          **Install**: ``composer require symfony/fake-sms-notifier`` \
                     **DSN**: ``fakesms+email://MAILER_SERVICE_ID?to=TO&from=FROM`` or ``fakesms+logger://default`` \
                     **Webhook support**: No
+`Faraz SMS`_        **Install**: ``composer require symfony/faraz-sms-notifier`` \
+                    **DSN**: ``farazsms://API_KEY@default?from=LINE_NUMBER`` \
+                    **Webhook support**: No
 `FreeMobile`_       **Install**: ``composer require symfony/free-mobile-notifier`` \
                     **DSN**: ``freemobile://LOGIN:API_KEY@default?phone=PHONE`` \
                     **Webhook support**: No
@@ -223,6 +226,10 @@ Service
 
     The ``SMS Proxima`` integration was introduced in Symfony 8.2.
 
+.. versionadded:: 8.3
+
+    The ``Faraz SMS`` integration was introduced in Symfony 8.3.
+
 .. tip::
 
     Use :doc:`Symfony configuration secrets </configuration/secrets>` to securely
@@ -344,10 +351,16 @@ Service
                                          **DSN**: ``fakechat+email://default?to=TO&from=FROM`` or ``fakechat+logger://default``
 `Firebase`_                              **Install**: ``composer require symfony/firebase-notifier`` \
                                          **DSN**: ``firebase://CLIENT_EMAIL@default?project_id=PROJECT_ID&private_key_id=PRIVATE_KEY_ID&private_key=PRIVATE_KEY``
+`GitHub`_                                **Install**: ``composer require symfony/github-notifier`` \
+                                         **DSN**: ``github://ACCESS_TOKEN@default?repository=OWNER/NAME`` or ``github+discussion://ACCESS_TOKEN@default?repository_id=REPOSITORY_ID&category_id=CATEGORY_ID``
+`GitLab`_                                **Install**: ``composer require symfony/gitlab-notifier`` \
+                                         **DSN**: ``gitlab://ACCESS_TOKEN@default?project_id=PROJECT_ID``
 `GoogleChat`_                            **Install**: ``composer require symfony/google-chat-notifier`` \
                                          **DSN**: ``googlechat://ACCESS_KEY:ACCESS_TOKEN@default/SPACE?thread_key=THREAD_KEY``
 `Instagram`_                             **Install**: ``composer require symfony/instagram-notifier`` \
                                          **DSN**: ``instagram://ACCESS_TOKEN@default?user_id=USER_ID&api_version=API_VERSION``
+`Jira`_                                  **Install**: ``composer require symfony/jira-notifier`` \
+                                         **DSN**: ``jira://EMAIL:TOKEN@default?cloud_id=CLOUD_ID``
 `LINE Bot`_                              **Install**: ``composer require symfony/line-bot-notifier`` \
                                          **DSN**: ``linebot://TOKEN@default?receiver=RECEIVER``
 `LINE Notify`_                           **Install**: ``composer require symfony/line-notify-notifier`` \
@@ -372,12 +385,14 @@ Service
                                          **DSN**: ``telegram://TOKEN@default?channel=CHAT_ID``
 `Threads`_                               **Install**: ``composer require symfony/threads-notifier`` \
                                          **DSN**: ``threads://ACCESS_TOKEN@default?user_id=USER_ID&api_version=API_VERSION``
+`Trello`_                                **Install**: ``composer require symfony/trello-notifier`` \
+                                         **DSN**: ``trello://API_KEY:TOKEN@default?id_list=ID_LIST``
 `Twitter`_                               **Install**: ``composer require symfony/twitter-notifier`` \
                                          **DSN**: ``twitter://API_KEY:API_SECRET:ACCESS_TOKEN:ACCESS_SECRET@default``
 `WhatsApp`_                              **Install**: ``composer require symfony/whats-app-notifier`` \
                                          **DSN**: ``whatsapp://TOKEN@default?phone_number_id=PHONE_NUMBER_ID``
 `Zendesk`_                               **Install**: ``composer require symfony/zendesk-notifier`` \
-                                         **DSN**: ``zendesk://EMAIL:TOKEN@SUBDOMAIN``
+                                         **DSN**: ``zendesk://EMAIL:TOKEN@SUBDOMAIN.zendesk.com``
 `Zulip`_                                 **Install**: ``composer require symfony/zulip-notifier`` \
                                          **DSN**: ``zulip://EMAIL:TOKEN@HOST?channel=CHANNEL``
 ======================================   =====================================================================================
@@ -395,6 +410,12 @@ Service
     The ``LineBotOptions`` class of the LINE Bot bridge, which sets the
     recipient of each message instead of the ``receiver`` of the DSN, was
     introduced in Symfony 8.2.
+
+.. versionadded:: 8.3
+
+    The ``GitHub``, ``GitLab``, ``Jira`` and ``Trello`` integrations and the
+    ``altText()`` method of the ``InstagramOptions`` and ``ThreadsOptions``
+    classes were introduced in Symfony 8.3.
 
 .. deprecated:: 8.2
 
@@ -583,7 +604,7 @@ Service
 `OneSignal`_     **Install**: ``composer require symfony/one-signal-notifier`` \
                  **DSN**: ``onesignal://APP_ID:API_KEY@default?defaultRecipientId=DEFAULT_RECIPIENT_ID``
 `PagerDuty`_     **Install**: ``composer require symfony/pager-duty-notifier`` \
-                 **DSN**: ``pagerduty://TOKEN@SUBDOMAIN``
+                 **DSN**: ``pagerduty://TOKEN@SUBDOMAIN.pagerduty.com``
 `Pushover`_      **Install**: ``composer require symfony/pushover-notifier`` \
                  **DSN**: ``pushover://USER_KEY:APP_TOKEN@default``
 `Pushy`_         **Install**: ``composer require symfony/pushy-notifier`` \
@@ -1340,15 +1361,19 @@ is dispatched. Listeners receive a
 .. _`Facebook Page`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Notifier/Bridge/FacebookPage/README.md
 .. _`FakeChat`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Notifier/Bridge/FakeChat/README.md
 .. _`FakeSms`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Notifier/Bridge/FakeSms/README.md
+.. _`Faraz SMS`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Notifier/Bridge/FarazSms/README.md
 .. _`Firebase`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Notifier/Bridge/Firebase/README.md
 .. _`FreeMobile`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Notifier/Bridge/FreeMobile/README.md
 .. _`GatewayApi`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Notifier/Bridge/GatewayApi/README.md
+.. _`GitHub`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Notifier/Bridge/Github/README.md
+.. _`GitLab`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Notifier/Bridge/Gitlab/README.md
 .. _`GoIP`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Notifier/Bridge/GoIP/README.md
 .. _`GoogleChat`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Notifier/Bridge/GoogleChat/README.md
 .. _`Infobip`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Notifier/Bridge/Infobip/README.md
 .. _`Instagram`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Notifier/Bridge/Instagram/README.md
 .. _`Iqsms`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Notifier/Bridge/Iqsms/README.md
 .. _`iSendPro`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Notifier/Bridge/Isendpro/README.md
+.. _`Jira`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Notifier/Bridge/Jira/README.md
 .. _`JoliNotif`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Notifier/Bridge/JoliNotif/README.md
 .. _`KazInfoTeh`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Notifier/Bridge/KazInfoTeh/README.md
 .. _`LINE Bot`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Notifier/Bridge/LineBot/README.md
@@ -1400,6 +1425,7 @@ is dispatched. Listeners receive a
 .. _`Telegram`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Notifier/Bridge/Telegram/README.md
 .. _`Telnyx`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Notifier/Bridge/Telnyx/README.md
 .. _`Threads`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Notifier/Bridge/Threads/README.md
+.. _`Trello`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Notifier/Bridge/Trello/README.md
 .. _`TurboSms`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Notifier/Bridge/TurboSms/README.md
 .. _`Twilio`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Notifier/Bridge/Twilio/README.md
 .. _`Twitter`: https://github.com/symfony/symfony/blob/{version}/src/Symfony/Component/Notifier/Bridge/Twitter/README.md

@@ -856,6 +856,56 @@ option (shortcut ``-eq``):
     The ``--exclude-receivers`` option can only be used together with ``--all``.
     Also, you cannot exclude all receivers.
 
+Sometimes your application sends messages to a transport that only another
+application must consume. Set the ``consumable`` option of that transport to
+``false`` so your workers don't consume those messages by accident:
+
+.. configuration-block::
+
+    .. code-block:: yaml
+
+        # config/packages/messenger.yaml
+        framework:
+            messenger:
+                transports:
+                    # the billing application consumes this transport
+                    billing:
+                        dsn: '%env(BILLING_TRANSPORT_DSN)%'
+                        consumable: false
+
+    .. code-block:: php
+
+        // config/packages/messenger.php
+        namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+        return App::config([
+            'framework' => [
+                'messenger' => [
+                    'transports' => [
+                        // the billing application consumes this transport
+                        'billing' => [
+                            'dsn' => env('BILLING_TRANSPORT_DSN'),
+                            'consumable' => false,
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+
+The ``messenger:consume`` command ignores these transports when using the
+``--all`` option or a regular expression, and doesn't include them in the list
+of transports that it shows when you don't pass any name. You can still consume
+them by passing their exact names:
+
+.. code-block:: terminal
+
+    # this consumes the "billing" transport even if its "consumable" option is false
+    $ php bin/console messenger:consume async billing
+
+.. versionadded:: 8.3
+
+    The ``consumable`` transport option was introduced in Symfony 8.3.
+
 Messages that take a long time to process may be redelivered prematurely because
 some transports assume that an unacknowledged message is lost. To prevent this
 issue, use the ``--keepalive`` command option to specify an interval (in seconds;
@@ -913,6 +963,19 @@ Doctrine.
 .. versionadded:: 8.1
 
     The ``--fetch-size`` option was introduced in Symfony 8.1.
+
+When a worker stops gracefully, it releases the messages that it fetched but
+didn't start handling, so other workers can handle them right away. For example,
+if a worker fetches eight messages and stops after handling two, other workers
+can handle the remaining six messages without waiting for the
+``redeliver_timeout`` of the transport. The Doctrine and MongoDB transports
+support this feature. To support it in a custom transport, make its receiver
+implement :class:`Symfony\\Component\\Messenger\\Transport\\Receiver\\ReleasableReceiverInterface`.
+
+.. versionadded:: 8.3
+
+    The release of fetched messages when a worker stops was introduced in
+    Symfony 8.3.
 
 .. tip::
 
@@ -1214,48 +1277,45 @@ Prioritized Messages
 
 .. versionadded:: 8.1
 
-    Support for prioritizing messages was introduced in Symfony 8.1.
+    The ``AmqpPriorityStamp`` was introduced in Symfony 8.1.
 
 By default, Messenger uses first-in, first-out ordering, so messages are
 received in the same order they were sent, except for delayed messages.
 
 :ref:`Prioritized transports <messenger-prioritized-transports>` provide basic
-priority support, but only across different message types. When using
+priority support, but only across different message types. When using the
 :ref:`AMQP <messenger-amqp-transport>` or :ref:`Beanstalkd <messenger-beanstalkd-transport>`
-transports, you can prioritize messages of the same type using the :ref:`stamp <messenger-envelopes-stamps>`
-called ``PriorityStamp``::
+transports, you can prioritize messages of the same type using a
+:ref:`stamp <messenger-envelopes-stamps>` specific to each transport.
 
+When using the **AMQP** transport, add the
+:class:`Symfony\\Component\\Messenger\\Bridge\\Amqp\\Transport\\AmqpPriorityStamp`::
+
+    use Symfony\Component\Messenger\Bridge\Amqp\Transport\AmqpPriorityStamp;
     use Symfony\Component\Messenger\Envelope;
-    use Symfony\Component\Messenger\Stamp\PriorityStamp;
 
     $bus->dispatch(
-        (new Envelope($message))->with(new PriorityStamp(255))
+        // priorities range from 0 (lowest) to 255 (highest)
+        (new Envelope($message))->with(new AmqpPriorityStamp(255))
     );
 
-.. tip::
+``AmqpPriorityStamp`` can be combined with ``DelayStamp``. When the delay
+expires, the message is delivered before any lower-priority messages already in
+the queue::
 
-    Supported priorities range from ``0`` (lowest) to ``255`` (highest).
-
-``PriorityStamp`` can be combined with ``DelayStamp``. When the delay expires,
-the message is delivered before any lower-priority messages already in the queue::
-
+    use Symfony\Component\Messenger\Bridge\Amqp\Transport\AmqpPriorityStamp;
     use Symfony\Component\Messenger\Envelope;
     use Symfony\Component\Messenger\Stamp\DelayStamp;
-    use Symfony\Component\Messenger\Stamp\PriorityStamp;
 
     $bus->dispatch(
         (new Envelope($message))->with(
-            new PriorityStamp(255),
+            new AmqpPriorityStamp(255),
             new DelayStamp(5000)
         )
     );
 
-When using the **Beanstalkd** transport, no additional configuration is
-required. Beanstalkd uses a reversed priority scale internally (``0`` = highest,
-``2^32 - 1`` = lowest), but Messenger handles the conversion automatically.
-
-When using the **AMQP** transport, priority queues must be explicitly enabled in
-the configuration:
+Priority queues must be explicitly enabled in the configuration of the AMQP
+transport:
 
 .. configuration-block::
 
@@ -1302,6 +1362,10 @@ the configuration:
     RabbitMQ recommends using `no more than 10 priority levels`_. For example:
     ``255`` for high, ``127`` for medium, and ``0`` for low. More levels may
     impact performance.
+
+When using the **Beanstalkd** transport, no additional configuration is
+required. Add the ``BeanstalkdPriorityStamp`` as explained in the
+:ref:`Beanstalkd transport <messenger-beanstalkd-transport>` section.
 
 .. _messenger-limit-queues:
 
@@ -3824,6 +3888,23 @@ These are all the available helpers:
     instances of that class or interface are counted. The class must exist,
     so a renamed class can't make the assertion pass silently.
 
+``assertQueuedMessage(string $transport, string $messageClass, callable $predicate, string $message = '')``
+    Asserts that the transport has at least one queued message of the given
+    class or interface for which the predicate returns ``true``. Use it to check
+    the contents of a message instead of only counting messages::
+
+        // the predicate receives the message and, as its second argument, the
+        // envelope (e.g. to check the stamps of the message)
+        $this->assertQueuedMessage(
+            'async',
+            ScoreLoanApplication::class,
+            static fn (ScoreLoanApplication $message): bool => 25000 === $message->amount,
+        );
+
+    .. versionadded:: 8.3
+
+        The ``assertQueuedMessage()`` assertion was introduced in Symfony 8.3.
+
 ``getQueuedMessages(string $transport)``
     Returns the :class:`Symfony\\Component\\Messenger\\Envelope` objects (not
     the messages) queued on the transport, including the delayed ones.
@@ -4008,6 +4089,14 @@ The transport has a number of options:
 
 ``visibility_timeout`` (default: Queue's configuration)
     Number of seconds the message will not be visible (`Visibility Timeout`_)
+
+    .. warning::
+
+        The timeout starts at the same time for all prefetched messages (see
+        ``buffer_size``), including those still waiting to be handled. Set this
+        option even if the queue already defines the same value. Otherwise, the
+        worker can't skip the prefetched messages whose timeout has expired and
+        might handle messages that SQS has already delivered to another worker.
 
 ``wait_time`` (default: ``20``)
     `Long polling`_ duration in seconds
@@ -5996,9 +6085,9 @@ Here are some important envelope stamps that are shipped with the Symfony Messen
 
 * :class:`Symfony\\Component\\Messenger\\Stamp\\DelayStamp`,
   to delay handling of an asynchronous message.
-* :class:`Symfony\\Component\\Messenger\\Stamp\\PriorityStamp`,
-  to prioritize messages of the same type within a queue (only available for
-  AMQP and Beanstalkd transports).
+* :class:`Symfony\\Component\\Messenger\\Bridge\\Amqp\\Transport\\AmqpPriorityStamp` and
+  :class:`Symfony\\Component\\Messenger\\Bridge\\Beanstalkd\\Transport\\BeanstalkdPriorityStamp`,
+  to prioritize messages of the same type within a queue.
 * :class:`Symfony\\Component\\Messenger\\Stamp\\DispatchAfterCurrentBusStamp`,
   to make the message be handled after the current bus has executed. Read more
   at :ref:`messenger-transactional-messages`.
@@ -6024,7 +6113,7 @@ Here are some important envelope stamps that are shipped with the Symfony Messen
 
 .. versionadded:: 8.1
 
-    The ``PriorityStamp`` was introduced in Symfony 8.1.
+    The ``AmqpPriorityStamp`` was introduced in Symfony 8.1.
 
 .. note::
 

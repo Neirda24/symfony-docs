@@ -74,6 +74,29 @@ the second argument is not provided, ``true`` is assumed.
 
     The regex defaults to ``/^y/i``.
 
+When using :ref:`SymfonyStyle <symfony-style-questions>`, the prompt shows the
+``yes`` and ``no`` labels. To display them in another language, pass the
+affirmative and negative labels as the fourth and fifth arguments::
+
+    use Symfony\Component\Console\Question\ConfirmationQuestion;
+    use Symfony\Component\Console\Style\SymfonyStyle;
+
+    // ...
+    $io = new SymfonyStyle($input, $output);
+    // the third argument is the answer regex (null means using the default one)
+    $question = new ConfirmationQuestion('Continuer ?', false, null, 'oui', 'non');
+    // displays: Continuer ? (oui/non) [non]
+    $confirmed = $io->askQuestion($question);
+
+When you define a custom affirmative label and don't pass a regex, the question
+accepts the full label (``oui``), ``y`` and ``yes`` as affirmative answers,
+ignoring case. To accept other answers (e.g. ``o``), pass your own regex as the
+third argument (e.g. ``/^(o|oui|y|yes)$/i``).
+
+.. versionadded:: 8.3
+
+    The custom labels of ``ConfirmationQuestion`` were introduced in Symfony 8.3.
+
 .. note::
 
     By default, the question helper uses the error output (``stderr``) as
@@ -157,15 +180,25 @@ to make a selection:
       [2] yellow
     >
 
-.. tip::
+To use custom indices, pass an array with custom keys as the choices. By default,
+the question returns the selected value when all the keys are integers and the
+selected key when at least one of them is a string. Use the
+:method:`Symfony\\Component\\Console\\Question\\ChoiceQuestion::setReturnKeys`
+method to always return the keys (``true``) or the values (``false``)::
 
-    To use custom indices, pass an array with custom numeric keys as the choice
-    values::
+    $question = new ChoiceQuestion('Select a room:', [
+        102 => 'Meeting Room',
+        213 => 'Conference Room',
+    ]);
+    // without this, the question returns 'Meeting Room' or 'Conference Room'
+    $question->setReturnKeys(true);
 
-        new ChoiceQuestion('Select a room:', [
-            102 => 'Room Foo',
-            213 => 'Room Bar',
-        ]);
+    // typing "213" or "Conference Room" returns the string '213' (keys are returned as strings)
+    $roomNumber = $helper->ask($input, $output, $question);
+
+.. versionadded:: 8.3
+
+    The ``setReturnKeys()`` method was introduced in Symfony 8.3.
 
 If the user enters an invalid string, an error message is shown and the user
 is asked to provide the answer another time, until they enter a valid string
